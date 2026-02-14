@@ -1,0 +1,54 @@
+import ccxt
+import time
+
+# 1. Setup Exchange Connection
+exchange = ccxt.binance({
+    'apiKey': 'YOUR_API_KEY',
+    'secret': 'YOUR_SECRET_KEY',
+    'enableRateLimit': True,
+    'options': {'defaultType': 'future'} # Set to Futures
+})
+
+symbol = 'BTC/USDT'
+pos_size = 0.001  # Amount of BTC to trade
+
+def fetch_data():
+    print(f"Fetching data for {symbol}...")
+    bars = exchange.fetch_ohlcv(symbol, timeframe='1h', limit=50)
+    # Get closing prices
+    closes = [bar[4] for bar in bars]
+    return closes
+
+def simple_strategy():
+    prices = fetch_data()
+    fast_ma = sum(prices[-10:]) / 10  # 10-period MA
+    slow_ma = sum(prices[-30:]) / 30  # 30-period MA
+
+    print(f"Fast MA: {fast_ma} | Slow MA: {slow_ma}")
+
+    if fast_ma > slow_ma:
+        return 'BUY'
+    elif fast_ma < slow_ma:
+        return 'SELL'
+    else:
+        return 'HOLD'
+
+def execute_trade():
+    signal = simple_strategy()
+    
+    if signal == 'BUY':
+        print("Placing Long Order...")
+        # exchange.create_market_buy_order(symbol, pos_size)
+    elif signal == 'SELL':
+        print("Placing Short Order...")
+        # exchange.create_market_sell_order(symbol, pos_size)
+    else:
+        print("No signal, waiting...")
+
+# Run the bot every minute
+while True:
+    try:
+        execute_trade()
+    except Exception as e:
+        print(f"Error: {e}")
+    time.sleep(60)
